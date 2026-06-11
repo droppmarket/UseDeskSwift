@@ -1288,7 +1288,14 @@ class UDMessagesView: UIViewController, UITextViewDelegate, UIImagePickerControl
             closeAttachView()
             showAttachCollection()
         } else {
-            selectPhoto()
+            // DMT-6990: the panel is now shown even on denied photo access, so guard the gallery picker:
+            // prompt the user to grant access via Settings instead of opening an empty/unauthorized gallery.
+            let photos = PHPhotoLibrary.authorizationStatus()
+            if photos == .denied || photos == .restricted {
+                showAlertAllowMedia()
+            } else {
+                selectPhoto()
+            }
         }
     }
     
@@ -1323,7 +1330,9 @@ class UDMessagesView: UIViewController, UITextViewDelegate, UIImagePickerControl
         PHPhotoLibrary.shared().register(self)
         //Photos
         let photos = PHPhotoLibrary.authorizationStatus()
-        if photos == .notDetermined || photos == .denied {
+        // DMT-6990: only request authorization when not yet determined. On .denied requestAuthorization is a no-op,
+        // and the old code additionally requested camera out of context — so .denied now falls through to show the attach panel.
+        if photos == .notDetermined {
             PHPhotoLibrary.requestAuthorization { status in
                 DispatchQueue.main.async { [weak self] in
                     guard let wSelf = self else {return}
@@ -1472,16 +1481,14 @@ class UDMessagesView: UIViewController, UITextViewDelegate, UIImagePickerControl
         selectedAssets = []
         isAttachmentActive = true
         attachFirstButton.setTitle(usedesk!.model.stringFor("Gallery"), for: .normal)
-        if assetsGallery.count > 0 {
-            attachCollectionView.reloadData()
-            attachCollectionView.contentOffset.x = 0
-            UIView.animate(withDuration: 0.4) {
-                self.attachBackView.alpha = 1
-                self.attachViewBC.constant = 0
-                self.view.layoutIfNeeded()
-            }
-        } else {
-            checkAccessCameraAndOpenCamera()
+        // DMT-6990: always present the attach panel (no fallback to camera when the gallery is empty),
+        // so the "Files" button (UIDocumentPicker, no permissions needed) stays reachable on denied photo access — parity with Android.
+        attachCollectionView.reloadData()
+        attachCollectionView.contentOffset.x = 0
+        UIView.animate(withDuration: 0.4) {
+            self.attachBackView.alpha = 1
+            self.attachViewBC.constant = 0
+            self.view.layoutIfNeeded()
         }
         buttonAttach.alpha = 1
         buttonAttachLoader.alpha = 0
