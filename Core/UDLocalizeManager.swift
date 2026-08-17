@@ -89,7 +89,7 @@ class UDLocalizeManager {
             "NotInternetCheck"         : "Попробуйте отключить режим полета, включить Wi-Fi или мобильный интернет и проверить уровень сигнала сети",
             "Sended"                   : "Отправлено",
             "NotSelected"              : "Не выбрано",
-            "Edit"                     : "Изменить",
+            "Edit"                     : "Выбрать еще",
             //Knowledge
             "Send"                     : "Отправить",
             "ArticleReviewTitle"       : "Что не так?",
